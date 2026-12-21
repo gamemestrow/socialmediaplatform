@@ -3,8 +3,8 @@
   --bg-page: #090b17;
   --bg-surface: #0e1322;
   --bg-raised: #141b30;
-  --border: #1e2540;
-  --border-strong: #2a3358;
+  --border: #252e4f;
+  --border-strong: #34416d;
 
   --text-primary: #ffffff;
   --text-secondary: #a9b0c5;
@@ -55,6 +55,7 @@ html {
   font-size: 16px;
   scroll-behavior: smooth;
   background-color: var(--bg-page);
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -64,8 +65,15 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 a {

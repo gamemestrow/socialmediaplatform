@@ -34,7 +34,7 @@ const theme = createTheme({
       secondary: '#A9B0C5',
       disabled: '#6B7390',
     },
-    divider: '#1E2540',
+    divider: '#252E4F',
   },
   spacing: 8,
   shape: {
@@ -65,7 +65,7 @@ const theme = createTheme({
         root: {
           backgroundImage: 'none',
           backgroundColor: '#0E1322',
-          border: '1px solid #1E2540',
+          border: '1.5px solid #252E4F',
         },
       },
     },
@@ -91,10 +91,12 @@ const theme = createTheme({
           },
         },
         outlined: {
-          borderColor: '#2A3358',
+          borderWidth: 1.5,
+          borderColor: '#34416D',
           '&:hover': {
+            borderWidth: 1.5,
             borderColor: '#1F7BFF',
-            backgroundColor: 'rgba(31, 123, 255, 0.08)',
+            backgroundColor: 'rgba(31, 123, 255, 0.12)',
           },
         },
       },

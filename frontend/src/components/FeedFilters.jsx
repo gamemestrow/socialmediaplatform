@@ -20,6 +20,7 @@ const FeedFilters = ({ value, onChange }) => (
       alignItems: 'center',
       gap: 1.5,
       overflowX: 'auto',
+      scrollBehavior: 'smooth',
       py: 0.5,
       WebkitOverflowScrolling: 'touch',
     }}
@@ -41,16 +42,17 @@ const FeedFilters = ({ value, onChange }) => (
             fontSize: '0.875rem',
             fontWeight: isActive ? 600 : 500,
             whiteSpace: 'nowrap',
-            border: '1px solid',
-            borderColor: isActive ? 'var(--accent)' : 'var(--border)',
+            border: '1.5px solid',
+            borderColor: isActive ? 'var(--accent)' : 'var(--border-strong)',
             backgroundColor: isActive ? 'var(--accent-tint)' : 'var(--bg-surface)',
-            color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
+            color: isActive ? '#3D91FF' : 'var(--text-secondary)',
             transition:
               'border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast)',
-            boxShadow: isActive ? '0 0 12px rgba(31, 123, 255, 0.16)' : 'none',
+            boxShadow: isActive ? '0 0 12px rgba(31, 123, 255, 0.22)' : 'none',
             '&:hover': {
-              borderColor: isActive ? 'var(--accent)' : 'var(--border-strong)',
-              color: isActive ? 'var(--accent)' : 'var(--text-primary)',
+              borderColor: isActive ? 'var(--accent)' : '#445487',
+              backgroundColor: isActive ? 'rgba(31, 123, 255, 0.2)' : 'var(--bg-raised)',
+              color: isActive ? '#63A8FF' : 'var(--text-primary)',
             },
           }}
         >

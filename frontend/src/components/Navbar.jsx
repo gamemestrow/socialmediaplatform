@@ -35,7 +35,7 @@ const Navbar = () => {
       <Toolbar
         sx={{
           width: '100%',
-          maxWidth: 728,
+          maxWidth: 1440,
           mx: 'auto',
           px: { xs: 2, sm: 3 },
           minHeight: { xs: 64, sm: 68 },
@@ -79,7 +79,7 @@ const Navbar = () => {
                   },
                 }}
               >
-                <UserAvatar username={user.username} size={40} ringed />
+                <UserAvatar username={user.username} src={user.avatarUrl} size={40} ringed />
               </IconButton>
               <ProfileMenu
                 anchorEl={anchorEl}

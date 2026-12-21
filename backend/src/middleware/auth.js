@@ -68,7 +68,9 @@ export const optionalAuth = asyncHandler(async (req, _res, next) => {
 
   try {
     const payload = jwt.verify(token, env.jwtSecret);
-    const user = await User.findById(payload.sub).select('username email createdAt');
+    const user = await User.findById(payload.sub).select(
+      'username email avatarUrl following createdAt'
+    );
     req.user = user || null;
   } catch {
     req.user = null;

@@ -67,7 +67,7 @@ const ProfileMenu = ({ anchorEl, open, onClose }) => {
           py: 1.5,
         }}
       >
-        <UserAvatar username={user.username} size={42} ringed />
+        <UserAvatar username={user.username} src={user.avatarUrl} size={42} ringed />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             variant="subtitle2"

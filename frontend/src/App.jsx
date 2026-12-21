@@ -10,8 +10,9 @@ import NotFound from './pages/NotFound';
 const App = () => (
   <BrowserRouter>
     <Routes>
-      {/* Public routes (feed is readable in read-only mode when logged out) */}
+      {/* Public routes (feed & user profiles are readable when logged out) */}
       <Route path="/" element={<Feed />} />
+      <Route path="/users/:userId" element={<Profile />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
 

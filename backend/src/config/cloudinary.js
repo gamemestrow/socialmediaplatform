@@ -39,7 +39,6 @@ export const uploadImageBuffer = (buffer) => {
       },
       (error, result) => {
         if (error) {
-          console.log(error)
           return reject(new ApiError(502, 'Failed to upload image to cloud storage.'));
         }
         return resolve({

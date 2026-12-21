@@ -28,6 +28,19 @@ const userSchema = new mongoose.Schema(
       // Excluded from queries by default so password hashes are never accidentally leaked.
       select: false,
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    followers: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
+    following: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
   },
   {
     collection: 'users',
@@ -62,6 +75,9 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     id: String(this._id),
     username: this.username,
     email: this.email,
+    avatarUrl: this.avatarUrl || null,
+    followersCount: Array.isArray(this.followers) ? this.followers.length : 0,
+    followingCount: Array.isArray(this.following) ? this.following.length : 0,
     createdAt: this.createdAt,
   };
 };

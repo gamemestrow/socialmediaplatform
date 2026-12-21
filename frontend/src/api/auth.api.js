@@ -19,3 +19,10 @@ export const changePasswordApi = async (payload) => {
   const { data } = await apiClient.patch('/auth/password', payload);
   return data;
 };
+
+export const updateAvatarApi = async (imageFile) => {
+  const formData = new FormData();
+  formData.append('image', imageFile);
+  const { data } = await apiClient.patch('/auth/avatar', formData);
+  return data;
+};

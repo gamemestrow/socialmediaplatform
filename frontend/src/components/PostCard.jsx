@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
   Box,
+  Button,
   ButtonBase,
   Collapse,
   Divider,
   IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Paper,
   Tooltip,
   Typography,
@@ -13,6 +18,11 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import BrokenImageOutlinedIcon from '@mui/icons-material/BrokenImageOutlined';
+import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import UserAvatar from './UserAvatar';
 import PostBody from './PostBody';
 import CommentSection from './CommentSection';
@@ -23,7 +33,8 @@ import { useAuth } from '../hooks/useAuth';
 
 /**
  * Social feed card strictly ordered: author row -> text body -> media -> divider -> action row.
- * Includes heart pop animation, likes list popover, broken-image fallback, and inline comments.
+ * Includes Follow pill button, View Profile / author posts menu, heart pop animation,
+ * likes list popover, broken-image fallback, and inline comments.
  */
 const PostCard = ({
   post,
@@ -31,13 +42,17 @@ const PostCard = ({
   onAddComment,
   onRequireAuth,
   isLiking = false,
+  isFollowing = false,
+  onToggleFollow,
 }) => {
   const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [animateLike, setAnimateLike] = useState(false);
   const [likesAnchorEl, setLikesAnchorEl] = useState(null);
+  const [menuAnchorEl, setMenuAnchorEl] = useState(null);
 
   // Reset broken-image state if image URL changes.
   useEffect(() => {
@@ -63,8 +78,27 @@ const PostCard = ({
     setLikesAnchorEl(event.currentTarget);
   };
 
+  const authorId = post.author?.userId;
   const authorName = post.author?.username || 'unknown';
-  const isOwnPost = user && post.author?.userId === user.id;
+  const isOwnPost = Boolean(user && authorId === user.id);
+  const profilePath = isOwnPost ? '/profile' : `/users/${authorId}`;
+  const menuOpen = Boolean(menuAnchorEl);
+
+  const handleFollowClick = () => {
+    if (!isAuthenticated) {
+      onRequireAuth(`follow @${authorName}`);
+      return;
+    }
+    if (onToggleFollow && authorId) {
+      onToggleFollow(authorId, authorName, isFollowing);
+    }
+  };
+
+  const handleViewProfile = () => {
+    setMenuAnchorEl(null);
+    navigate(profilePath);
+  };
+
 
   return (
     <Paper
@@ -76,52 +110,162 @@ const PostCard = ({
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
-        transition: 'border-color var(--transition-med)',
+        transition: 'border-color var(--transition-med), box-shadow var(--transition-med)',
         '&:hover': {
           borderColor: 'var(--border-strong)',
         },
       }}
     >
       {/* 1. Author row */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0 }}>
-        <UserAvatar username={authorName} size={44} ringed={Boolean(isOwnPost)} />
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography
-            variant="subtitle1"
-            noWrap
-            sx={{
-              fontSize: '1rem',
-              fontWeight: 600,
-              lineHeight: 1.25,
-              color: 'var(--text-primary)',
-            }}
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0, flex: 1 }}>
+          <Box
+            component={RouterLink}
+            to={profilePath}
+            aria-label={`View ${authorName}'s profile`}
+            sx={{ display: 'inline-flex', borderRadius: '50%', flexShrink: 0 }}
           >
-            {authorName}
-          </Typography>
-          <Typography
-            variant="body2"
-            noWrap
+            <UserAvatar
+              username={authorName}
+              src={post.author?.avatarUrl}
+              size={44}
+              ringed={isOwnPost}
+            />
+          </Box>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography
+              component={RouterLink}
+              to={profilePath}
+              variant="subtitle1"
+              noWrap
+              sx={{
+                display: 'block',
+                fontSize: '1rem',
+                fontWeight: 600,
+                lineHeight: 1.25,
+                color: 'var(--text-primary)',
+                '&:hover': { color: '#4DA3FF' },
+              }}
+            >
+              {authorName}
+            </Typography>
+            <Typography
+              variant="body2"
+              noWrap
+              sx={{
+                fontSize: '0.8125rem',
+                color: 'var(--text-secondary)',
+                lineHeight: 1.35,
+              }}
+            >
+              @{authorName}
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                fontSize: '0.78rem',
+                color: 'var(--text-muted)',
+                mt: 0.25,
+              }}
+            >
+              {timeAgo(post.createdAt)}
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Right actions: Follow pill button + More options menu */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+          {!isOwnPost && onToggleFollow && (
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={handleFollowClick}
+              startIcon={isFollowing ? <CheckRoundedIcon sx={{ fontSize: 15 }} /> : undefined}
+              aria-pressed={isFollowing}
+              sx={{
+                minHeight: 34,
+                px: { xs: 1.5, sm: 2 },
+                borderRadius: '999px',
+                fontSize: '0.8125rem',
+                fontWeight: 600,
+                borderWidth: 1.5,
+                borderColor: 'var(--accent)',
+                color: isFollowing ? '#FFFFFF' : '#3D91FF',
+                backgroundColor: isFollowing ? 'var(--accent-tint)' : 'transparent',
+                boxShadow: isFollowing ? '0 0 10px rgba(31, 123, 255, 0.18)' : 'none',
+                '&:hover': {
+                  borderWidth: 1.5,
+                  borderColor: 'var(--accent)',
+                  backgroundColor: isFollowing
+                    ? 'rgba(31, 123, 255, 0.24)'
+                    : 'var(--accent-tint)',
+                },
+              }}
+            >
+              {isFollowing ? 'Following' : 'Follow'}
+            </Button>
+          )}
+
+          <IconButton
+            aria-label={`More options for ${authorName}'s post`}
+            aria-controls={menuOpen ? `post-menu-${post._id}` : undefined}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen ? 'true' : undefined}
+            onClick={(e) => setMenuAnchorEl(e.currentTarget)}
+            size="small"
             sx={{
-              fontSize: '0.8125rem',
+              width: 36,
+              height: 36,
               color: 'var(--text-secondary)',
-              lineHeight: 1.35,
+              '&:hover': {
+                color: 'var(--text-primary)',
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+              },
             }}
           >
-            @{authorName}
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              display: 'block',
-              fontSize: '0.78rem',
-              color: 'var(--text-muted)',
-              mt: 0.25,
-            }}
-          >
-            {timeAgo(post.createdAt)}
-          </Typography>
+            <MoreHorizRoundedIcon fontSize="small" />
+          </IconButton>
         </Box>
       </Box>
+
+      {/* Post options menu: View profile / Specific person's posts */}
+      <Menu
+        id={`post-menu-${post._id}`}
+        anchorEl={menuAnchorEl}
+        open={menuOpen}
+        onClose={() => setMenuAnchorEl(null)}
+        disableScrollLock
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              minWidth: 210,
+              p: 0.75,
+            },
+          },
+        }}
+      >
+        <MenuItem
+          onClick={handleViewProfile}
+          sx={{
+            borderRadius: '10px',
+            minHeight: 42,
+            px: 1.5,
+            '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.06)' },
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 32, color: 'var(--accent)' }}>
+            <PersonOutlineRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText
+            primary="View Profile"
+            primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 500 }}
+          />
+        </MenuItem>
+      </Menu>
 
       {/* 2. Body text */}
       {post.text && <PostBody text={post.text} />}

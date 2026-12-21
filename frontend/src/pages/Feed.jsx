@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -9,6 +9,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import Navbar from '../components/Navbar';
+import SearchBar from '../components/SearchBar';
 import PostComposer from '../components/PostComposer';
 import FeedFilters from '../components/FeedFilters';
 import PostCard from '../components/PostCard';
@@ -16,16 +17,21 @@ import PostSkeleton from '../components/PostSkeleton';
 import EmptyState from '../components/EmptyState';
 import AuthPromptDialog from '../components/AuthPromptDialog';
 import { useAuth } from '../hooks/useAuth';
+import { useDebounce } from '../hooks/useDebounce';
+import { useFollows } from '../hooks/useFollows';
 import { useInfiniteFeed } from '../hooks/useInfiniteFeed';
 import { usePostActions } from '../hooks/usePostActions';
 
 /**
  * Primary public social feed screen.
- * Readable without logging in; creating posts, liking, and commenting prompt sign-in.
+ * Readable without logging in; creating posts, liking, commenting, and following prompt sign-in.
  */
 const Feed = () => {
   const { user, isAuthenticated } = useAuth();
+  const { isFollowing, toggleFollow } = useFollows();
   const [sort, setSort] = useState('latest');
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebounce(searchQuery.trim().toLowerCase(), 200);
   const [authPrompt, setAuthPrompt] = useState({ open: false, action: 'continue' });
   const composerRef = useRef(null);
 
@@ -55,9 +61,31 @@ const Feed = () => {
     setAuthPrompt({ open: true, action });
   };
 
+  const isSearching = debouncedQuery.length > 0;
+
+  // Client-side search across loaded posts (username, text, and #hashtags)
+  // so no backend changes are required.
+  const displayedPosts = useMemo(() => {
+    if (!isSearching) return posts;
+    const normalized = debouncedQuery.replace(/^@/, '');
+    return posts.filter((post) => {
+      const author = (post.author?.username || '').toLowerCase();
+      const body = (post.text || '').toLowerCase();
+      return author.includes(normalized) || body.includes(debouncedQuery);
+    });
+  }, [posts, debouncedQuery, isSearching]);
+
   const handleSortChange = (nextSort) => {
     if (nextSort === sort) return;
     setSort(nextSort);
+    if (window.scrollY > 360) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleViewAuthorPosts = (_authorId, authorName) => {
+    setSearchQuery(authorName);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePostCreated = (newPost) => {
@@ -94,6 +122,12 @@ const Feed = () => {
           gap: { xs: 2, sm: 3 },
         }}
       >
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          onClear={() => setSearchQuery('')}
+        />
+
         <PostComposer
           ref={composerRef}
           onPostCreated={handlePostCreated}
@@ -101,6 +135,33 @@ const Feed = () => {
         />
 
         <FeedFilters value={sort} onChange={handleSortChange} />
+
+        {isSearching && !isInitialLoading && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              px: 0.5,
+            }}
+          >
+            <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>
+              Showing{' '}
+              <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
+                {displayedPosts.length}
+              </Box>{' '}
+              {displayedPosts.length === 1 ? 'result' : 'results'} for &ldquo;{searchQuery.trim()}&rdquo;
+            </Typography>
+            <Button
+              size="small"
+              variant="text"
+              onClick={() => setSearchQuery('')}
+              sx={{ color: 'var(--accent)', minHeight: 32, px: 1 }}
+            >
+              Clear
+            </Button>
+          </Box>
+        )}
 
         {/* Feed state handling: initial skeleton -> error -> empty -> post list */}
         {isInitialLoading ? (
@@ -120,9 +181,16 @@ const Feed = () => {
             actionLabel="Create a post"
             onAction={handleFabClick}
           />
+        ) : displayedPosts.length === 0 ? (
+          <EmptyState
+            title="No matching posts"
+            description="Try searching another keyword, #hashtag, or username — or load more posts below."
+            actionLabel="Clear search"
+            onAction={() => setSearchQuery('')}
+          />
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
-            {posts.map((post) => (
+            {displayedPosts.map((post) => (
               <PostCard
                 key={post._id}
                 post={post}
@@ -130,6 +198,9 @@ const Feed = () => {
                 onAddComment={handleAddComment}
                 onRequireAuth={openAuthPrompt}
                 isLiking={Boolean(likingIds[post._id])}
+                isFollowing={isFollowing(post.author?.userId, post.author?.isFollowing)}
+                onToggleFollow={toggleFollow}
+                onViewAuthorPosts={handleViewAuthorPosts}
               />
             ))}
 

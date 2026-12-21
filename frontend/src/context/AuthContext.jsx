@@ -93,6 +93,10 @@ export const AuthProvider = ({ children }) => {
     [persistSession]
   );
 
+  const updateUser = useCallback((nextUser) => {
+    setUser(nextUser);
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -102,8 +106,9 @@ export const AuthProvider = ({ children }) => {
       login,
       signup,
       logout,
+      updateUser,
     }),
-    [user, token, isInitializing, login, signup, logout]
+    [user, token, isInitializing, login, signup, logout, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

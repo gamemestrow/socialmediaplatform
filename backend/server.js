@@ -6,6 +6,7 @@ import { env, validateEnv, isCloudinaryConfigured } from './src/config/env.js';
 import { connectDB, getDBStatus } from './src/config/db.js';
 import authRoutes from './src/routes/auth.routes.js';
 import postRoutes from './src/routes/post.routes.js';
+import userRoutes from './src/routes/user.routes.js';
 import { errorHandler, notFoundHandler } from './src/middleware/errorHandler.js';
 
 validateEnv();
@@ -65,6 +66,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/posts', postRoutes);
+app.use('/api/users', userRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

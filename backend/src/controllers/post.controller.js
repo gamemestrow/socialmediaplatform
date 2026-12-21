@@ -11,8 +11,14 @@ import { buildPaginationQuery, decodeCursor, encodeCursor } from '../utils/curso
  * Attaches `likedByMe` based on the authenticated user (if any) and returns
  * comments sorted newest-first for consistent display across endpoints.
  */
-const serializePost = (post, currentUserId = null) => {
+const serializePost = (
+  post,
+  currentUserId = null,
+  avatarMap = null,
+  followingSet = null
+) => {
   const currentIdStr = currentUserId ? String(currentUserId) : null;
+  const authorIdStr = String(post.author.userId);
   const likes = (post.likes || []).map((like) => ({
     userId: String(like.userId),
     username: like.username,
@@ -36,8 +42,10 @@ const serializePost = (post, currentUserId = null) => {
   return {
     _id: String(post._id),
     author: {
-      userId: String(post.author.userId),
+      userId: authorIdStr,
       username: post.author.username,
+      avatarUrl: avatarMap ? avatarMap.get(authorIdStr) || null : null,
+      isFollowing: followingSet ? followingSet.has(authorIdStr) : false,
     },
     text: post.text || '',
     imageUrl: post.imageUrl || null,
@@ -84,8 +92,10 @@ export const createPost = asyncHandler(async (req, res) => {
     imageUrl,
   });
 
+  const avatarMap = new Map([[String(req.user._id), req.user.avatarUrl || null]]);
+
   res.status(201).json({
-    post: serializePost(post, req.user._id),
+    post: serializePost(post, req.user._id, avatarMap),
   });
 });
 
@@ -124,7 +134,18 @@ export const getFeed = asyncHandler(async (req, res) => {
       : null;
 
   const currentUserId = req.user ? req.user._id : null;
-  const posts = pageDocs.map((doc) => serializePost(doc, currentUserId));
+  const authorIds = [...new Set(pageDocs.map((doc) => String(doc.author.userId)))];
+  const authors = authorIds.length
+    ? await User.find({ _id: { $in: authorIds } }).select('avatarUrl').lean()
+    : [];
+  const avatarMap = new Map(authors.map((a) => [String(a._id), a.avatarUrl || null]));
+  const followingSet = new Set(
+    (req.user?.following || []).map((id) => String(id))
+  );
+
+  const posts = pageDocs.map((doc) =>
+    serializePost(doc, currentUserId, avatarMap, followingSet)
+  );
 
   res.status(200).json({
     posts,
@@ -146,7 +167,9 @@ export const getAuthorStats = asyncHandler(async (req, res) => {
   }
 
   const [user, postsCount] = await Promise.all([
-    User.findById(userId).select('username email createdAt').lean(),
+    User.findById(userId)
+      .select('username email avatarUrl followers following createdAt')
+      .lean(),
     Post.countDocuments({ 'author.userId': userId }),
   ]);
 
@@ -155,12 +178,21 @@ export const getAuthorStats = asyncHandler(async (req, res) => {
   }
 
   const isSelf = req.user && String(req.user._id) === String(user._id);
+  const viewerIdStr = req.user ? String(req.user._id) : null;
+  const followers = user.followers || [];
+  const isFollowing = viewerIdStr
+    ? followers.some((id) => String(id) === viewerIdStr)
+    : false;
 
   res.status(200).json({
     user: {
       id: String(user._id),
       username: user.username,
+      avatarUrl: user.avatarUrl || null,
       ...(isSelf ? { email: user.email } : {}),
+      followersCount: followers.length,
+      followingCount: (user.following || []).length,
+      isFollowing,
       createdAt: user.createdAt,
     },
     postsCount,

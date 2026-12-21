@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { uploadImageBuffer } from '../config/cloudinary.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { signToken } from '../middleware/auth.js';
@@ -100,5 +101,31 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   res.status(200).json({
     message: 'Password updated successfully.',
+  });
+});
+
+/**
+ * Upload or replace the authenticated user's profile image via Cloudinary.
+ *
+ * @route PATCH /api/auth/avatar
+ */
+export const updateAvatar = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new ApiError(400, 'Please select an image file to upload.');
+  }
+
+  const uploadResult = await uploadImageBuffer(req.file.buffer);
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    { avatarUrl: uploadResult.secureUrl },
+    { new: true }
+  );
+
+  if (!user) {
+    throw new ApiError(404, 'User account not found.');
+  }
+
+  res.status(200).json({
+    user: user.toSafeJSON(),
   });
 });
